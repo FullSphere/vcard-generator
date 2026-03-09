@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Vector SVG vCard Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; max-width: 900px; margin: 0 auto; padding: 40px 20px; background-color: #f7f9fc; color: #333; }
+        
+        h2 { text-align: center; margin-bottom: 30px; color: #2c3e50; }
+
+        /* Layout */
+        .container { display: flex; flex-wrap: wrap; gap: 30px; align-items: flex-start; }
+        .form-section { flex: 2; min-width: 320px; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .preview-section { flex: 1; min-width: 300px; display: flex; flex-direction: column; align-items: center; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); position: sticky; top: 20px; }
+
+        /* Inputs */
+        h3 { margin-top: 0; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; font-size: 1.2em; color: #555; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.9em; color: #444; }
+        input { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; transition: border 0.2s; }
+        input:focus { border-color: #007bff; outline: none; }
+        
+        /* Preview Area */
+        textarea { width: 100%; height: 100px; font-family: "Courier New", monospace; font-size: 0.75em; margin-top: 20px; background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 6px; padding: 10px; color: #666; resize: none; }
+        
+        /* QR Container */
+        #qrcode { 
+            margin: 20px 0; 
+            padding: 10px; 
+            border: 1px solid #eee; 
+            border-radius: 8px;
+            width: 250px;  
+            height: 250px; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: white;
+        }
+        
+        #qrcode svg { width: 100%; height: 100%; }
+
+        /* Buttons */
+        .btn-group { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+        
+        button { width: 100%; padding: 12px; font-size: 16px; font-weight: 600; cursor: pointer; border: none; border-radius: 6px; transition: background 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        
+        .btn-primary { background: #007bff; color: white; }
+        .btn-primary:hover { background: #0069d9; }
+        
+        .btn-secondary { background: #6f42c1; color: white; }
+        .btn-secondary:hover { background: #5a32a3; }
+        
+        .helper-text { font-size: 0.8em; color: #888; margin-top: 5px; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <h2>Vector SVG vCard Generator</h2>
+
+    <div class="container">
+        <div class="form-section">
+            <h3>Contact Details</h3>
+            <div class="input-group"><label>First Name</label><input type="text" id="first" value="Adam" oninput="updateCard()"></div>
+            <div class="input-group"><label>Last Name</label><input type="text" id="last" value="Yates" oninput="updateCard()"></div>
+            <div class="input-group"><label>Company</label><input type="text" id="org" value="FullSphere" oninput="updateCard()"></div>
+            <div class="input-group"><label>Job Title</label><input type="text" id="title" value="Managing Director" oninput="updateCard()"></div>
+            <div class="input-group"><label>Phone (Work)</label><input type="text" id="phone" value="0330 133 2279" oninput="updateCard()"></div>
+            <div class="input-group"><label>Email</label><input type="text" id="email" value="adam@fullsphere.co.uk" oninput="updateCard()"></div>
+            <div class="input-group"><label>Website</label><input type="text" id="url" value="https://fullsphere.co.uk" oninput="updateCard()"></div>
+            
+            <h3 style="margin-top: 30px;">Address</h3>
+            <div class="input-group"><label>Address Line 1</label><input type="text" id="street" value="The Vaults" oninput="updateCard()"></div>
+            <div class="input-group"><label>Address Line 2</label><input type="text" id="street2" value="17 St Anns Square" oninput="updateCard()"></div>
+            <div class="input-group"><label>City</label><input type="text" id="city" value="Manchester" oninput="updateCard()"></div>
+            <div class="input-group"><label>Postcode</label><input type="text" id="zip" value="M2 7PW" oninput="updateCard()"></div>
+            <div class="input-group"><label>Country</label><input type="text" id="country" value="United Kingdom" oninput="updateCard()"></div>
+        </div>
+
+        <div class="preview-section">
+            <h3>Your QR Code</h3>
+            <div id="qrcode"></div>
+            <p class="helper-text">Format: Scalable Vector Graphics (SVG)</p>
+            
+            <div class="btn-group">
+                <button class="btn-primary" onclick="downloadVCard()">Download .vcf File</button>
+                <button class="btn-secondary" onclick="downloadSVG()">Download SVG (Vector)</button>
+            </div>
+
+            <label style="align-self: flex-start; margin-top: 20px; font-size: 0.8em; color: #999;">Raw Data Preview:</label>
+            <textarea id="vcardOutput" readonly></textarea>
+        </div>
+    </div>
+
+    <script>
+        let currentSvgString = "";
+
+        // Helper: Remove semi-colons to prevent breaking vCard structure
+        function safe(str) {
+            if(!str) return "";
+            return str.replace(/;/g, ","); // Replace ; with ,
+        }
+
+        function updateCard() {
+            try {
+                // Get values and sanitize them
+                const first = safe(document.getElementById("first").value);
+                const last = safe(document.getElementById("last").value);
+                const org = safe(document.getElementById("org").value);
+                const title = safe(document.getElementById("title").value);
+                const phone = safe(document.getElementById("phone").value);
+                const email = safe(document.getElementById("email").value);
+                const url = safe(document.getElementById("url").value);
+                const street = safe(document.getElementById("street").value);
+                const street2 = safe(document.getElementById("street2").value); // Correct
+                const city = safe(document.getElementById("city").value);
+                const zip = safe(document.getElementById("zip").value);
+                const country = safe(document.getElementById("country").value);
+
+                // LOGIC CHANGE: Combine Street 1 and Street 2 with an escaped newline
+                let fullStreet = street;
+
+                if(street2) {
+                    // We use \\n because we need the characters \ and n to appear in the text string
+                    fullStreet = fullStreet + "\\n" + street2;
+                }
+
+                let vcard = `BEGIN:VCARD
+VERSION:3.0
+N:${last};${first};;;
+FN:${first} ${last}
+ORG:${org}
+TITLE:${title}
+TEL;TYPE=WORK,VOICE:${phone}
+EMAIL:${email}
+URL:${url}
+ADR;TYPE=WORK:;;${fullStreet};${city};;${zip};${country}
+END:VCARD`;
+
+                document.getElementById("vcardOutput").value = vcard;
+                document.getElementById("qrcode").innerHTML = ""; 
+
+                if(first || last || org) {
+                    const utf8VCard = unescape(encodeURIComponent(vcard));
+                    
+                    var qr = qrcode(0, 'L');
+                    qr.addData(utf8VCard);
+                    qr.make();
+
+                    currentSvgString = qr.createSvgTag(5, 2); 
+                    document.getElementById("qrcode").innerHTML = currentSvgString;
+                }
+            } catch (e) {
+                console.error("QR Gen Error:", e);
+            }
+        }
+
+        function getFilename() {
+            const first = document.getElementById("first").value.trim() || "contact";
+            const last = document.getElementById("last").value.trim() || "name";
+            const email = document.getElementById("email").value.trim();
+
+            let base = `${first}_${last}`;
+            if(email) base += `_${email}`;
+
+            // Allow letters (including German umlauts), numbers, @ . _ -
+            // This Regex removes only truly illegal characters like / \ : * ? " < > |
+            return base.replace(/[\/\\:*?"<>|]/g, '_'); 
+        }
+
+        function downloadVCard() {
+            const vcard = document.getElementById("vcardOutput").value;
+            const filename = getFilename();
+            const blob = new Blob(["\ufeff" + vcard], { type: "text/vcard;charset=utf-8" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `${filename}.vcf`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function downloadSVG() {
+            if(currentSvgString) {
+                const filename = getFilename();
+                const blob = new Blob([currentSvgString], { type: "image/svg+xml;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = `${filename}.svg`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            } else {
+                alert("Please generate the QR code first.");
+            }
+        }
+
+        updateCard();
+    </script>
+
+</body>
+</html>
